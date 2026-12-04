@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>idkwhen — Retro '82</title>
+  <meta name="theme-color" content="#05182e">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="A self-contained Retro '82 world clock with daylight strips, greetings, and a spinnable globe.">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- The whole UI is built by app.js; these scripts are the ported logic,
+       loaded in dependency order (globe before sun, app last). No modules, no
+       bundler, and no inline scripts — MV3 would refuse them. -->
+  <script src="js/theme.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/model.js"></script>
+  <script src="js/globe.js"></script>
+  <script src="js/sun.js"></script>
+  <script src="js/sky.js"></script>
+  <script src="js/deeptime.js"></script>
+  <script src="js/arc.js"></script>
+  <script src="js/greet.js"></script>
+  <script src="js/app.js"></script>
+  <!-- Derived from upstream index.html by tools/sync.sh: the PWA manifest
+       link and the inline service-worker registration are removed, because
+       MV3 reserves manifest.json and refuses inline scripts. Do not hand-edit. -->
+</body>
+</html>
