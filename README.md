@@ -1,6 +1,6 @@
 # idkwhen — side panel edition
 
-The [idkwhen](https://github.com/claudejaune/idkwhen) Retro '82 world clock,
+The [idkwhen](https://github.com/claudejaune/idkwhen) world clock,
 running in your browser's **side panel** instead of a tab.
 
 Same clock, same look, same everything — no network, no account, no build
@@ -91,7 +91,7 @@ service worker.
 manifest.json        MV3 manifest
 background.js        makes the toolbar icon open the panel
 index.html           derived from upstream by tools/sync.sh
-styles.css           the Retro '82 look, verbatim
+styles.css           the look, verbatim
 js/                  the app, verbatim from upstream
 icons/               PWA 192 + extension 16/32/48/128
 vendor/NOTICE.md     provenance: what came from where, and what changed

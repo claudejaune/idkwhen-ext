@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "idkwhen",
   "version": "1.0.0",
-  "description": "Retro '82 world clock in your side panel: city rows with daylight strips, greetings, and a spinnable globe.",
+  "description": "World clock in your side panel: city rows with daylight strips, greetings, and a spinnable globe.",
   "author": "claudejaune",
   "homepage_url": "https://github.com/claudejaune/idkwhen",
   "minimum_chrome_version": "114",

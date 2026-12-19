@@ -1,4 +1,4 @@
-// idkwhen — Retro '82 web world clock. The whole UI: state, the ticking list of
+// idkwhen — web world clock. The whole UI: state, the ticking list of
 // city rows, daylight strips, greetings, drag-to-reorder, time scrubbing, the
 // inline city search, the hero arc and mini-globe, and globe mode. Plain
 // classic script; depends on the EW.* modules loaded before it.
@@ -200,6 +200,14 @@ window.EW = window.EW || {};
         '<div id="rows"></div>' +
         '<div id="earthRow"></div>' +
         '<div id="addDock"><button id="addBtn">+  Add a city</button></div>' +
+        '<div id="footer">' +
+          '<a class="gh-mark" href="https://github.com/claudejaune/idkwhen" target="_blank" rel="noopener" title="Source on GitHub"><img src="icons/github-mark.png" alt="GitHub"></a>' +
+          '<div class="gh-links">' +
+            '<a href="https://github.com/claudejaune/idkwhen" target="_blank" rel="noopener">Source code</a>' +
+            '<span class="sep">|</span>' +
+            '<a href="https://github.com/claudejaune/idkwhen-ext" target="_blank" rel="noopener">Chrome extension</a>' +
+          '</div>' +
+        '</div>' +
         '<div id="globeStage">' +
           '<div id="globeCanvasWrap"><canvas id="globeCanvas"></canvas></div>' +
           '<div id="globeFooter"></div>' +
@@ -220,7 +228,7 @@ window.EW = window.EW || {};
     dom.heroGlobe = $(".hero-globe"); dom.heroCanvas = $("canvas", dom.heroGlobe); dom.heroCross = $(".hero-cross");
     dom.rows = $("#rows"); dom.earth = $("#earthRow");
     dom.addBtn = $("#addBtn"); dom.searchWrap = $("#searchWrap"); dom.searchInput = $("#searchInput"); dom.results = $("#results");
-    dom.adder = $("#adder"); dom.addDock = $("#addDock");
+    dom.adder = $("#adder"); dom.addDock = $("#addDock"); dom.footer = $("#footer");
     dom.globeStage = $("#globeStage"); dom.globeCanvas = $("#globeCanvas"); dom.globeFooter = $("#globeFooter");
     dom.globeJump = $("#globeJump"); dom.globeJumpInput = $("#globeJumpInput"); dom.globeJumpResults = $("#globeJumpResults");
   }
@@ -828,6 +836,7 @@ window.EW = window.EW || {};
     dom.rows.style.display = inList ? "" : "none";
     dom.earth.style.display = inList ? "" : "none";
     $("#adder").style.display = inList ? "" : "none";
+    if (dom.footer) dom.footer.style.display = inList ? "" : "none";
     dom.here.parentNode.style.opacity = 1 - z;
     $("#hero .title .hero-globe canvas").style.opacity = 1 - z;
     dom.heroCross.style.opacity = clamp((z - 0.2) / 0.35, 0, 1);

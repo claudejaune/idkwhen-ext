@@ -7,7 +7,7 @@ shell around it.
 | | |
 |---|---|
 | Upstream project | [claudejaune/idkwhen](https://github.com/claudejaune/idkwhen) |
-| Upstream commit | `88b17449505322842fabd619932cec13d58e2769` |
+| Upstream commit | `d1c51254228658fde96704411014778a93da04ee` |
 | License | MIT — see [`../LICENSE`](../LICENSE) |
 | Upstream's own upstream | **Elsewhen** by Jason Fried ([@omacom](https://github.com/omacom)), MIT |
 
@@ -24,7 +24,7 @@ js/deeptime.js   deep-time clock
 js/arc.js        text laid onto a shallow arc
 js/greet.js      time-of-day greetings by language        [generated upstream]
 js/app.js        the whole UI controller
-styles.css       the Retro '82 look
+styles.css       the look
 ```
 
 The `js/` files marked *generated upstream* are produced by the upstream

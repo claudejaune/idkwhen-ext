@@ -1,4 +1,4 @@
-/* idkwhen — Retro '82 web world clock. Deep navy surfaces, warm amber accents,
+/* idkwhen — web world clock. Deep navy surfaces, warm amber accents,
    sea-glass cyan support tones, a monospace face, and a synthwave backdrop.
    No external fonts or assets: everything is drawn or system-set. */
 
@@ -265,6 +265,16 @@ html, body {
   transition: background 0.12s ease, color 0.12s ease;
 }
 #addBtn:hover { background: rgba(246, 220, 172, 0.09); color: var(--fg); }
+#footer {
+  margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(63, 143, 138, 0.25);
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+}
+#footer .gh-mark img { display: block; height: 24px; width: 24px; opacity: 0.8; transition: opacity 0.12s ease; }
+#footer .gh-mark:hover img { opacity: 1; }
+#footer .gh-links { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; }
+#footer .gh-links a { color: var(--fg-light); text-decoration: none; }
+#footer .gh-links a:hover { color: var(--accent); text-decoration: underline; }
+#footer .gh-links .sep { color: var(--fg-dark); }
 #searchWrap { display: none; }
 #searchWrap.open { display: block; margin-top: 10px; }
 #searchInput {
