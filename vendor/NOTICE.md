@@ -7,7 +7,7 @@ shell around it.
 | | |
 |---|---|
 | Upstream project | [claudejaune/idkwhen](https://github.com/claudejaune/idkwhen) |
-| Upstream commit | `587558d15c6ac61f15415eab3fef168575539df0` |
+| Upstream commit | `53ec0ed1eb300c1bf37e86aa9119beac14f68799` |
 | License | MIT — see [`../LICENSE`](../LICENSE) |
 | Upstream's own upstream | **Elsewhen** by Jason Fried ([@omacom](https://github.com/omacom)), MIT |
 
