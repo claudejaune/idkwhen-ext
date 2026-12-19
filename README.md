@@ -2,7 +2,7 @@
 
 A port of Omarchy's [Elsewhen world clock](https://github.com/omacom/elsewhen/), but running in your browser's side panel.
 
-I use it mostly to schedule my social media posts based on my global audience's time zones. Others use it for coordinating with their friends and family living in different timezones.
+I use it mostly to schedule my social media posts based on my global audience's time zones. Others use it for coordinating with their friends and family living in different time zones.
 
 There's also a [web app](https://claudejaune.github.io/idkwhen/), if you're on mobile or don't want to install an extension.
 
@@ -65,5 +65,3 @@ overlay for the Omarchy shell, by **Jason Fried**.
 
 This port is released under the MIT License ([`LICENSE`](LICENSE)), Copyright (c)
 2026 claudejaune.
-
-The original Elsewhen license (also in [`LICENSE-elsewhen`](LICENSE-elsewhen))
