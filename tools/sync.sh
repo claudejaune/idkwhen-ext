@@ -23,6 +23,8 @@ fi
 cp "$SRC"/js/*.js js/
 cp "$SRC/styles.css" .
 cp "$SRC/LICENSE" LICENSE
+# The footer's GitHub mark is a shared asset, not a generated app icon.
+cp "$SRC/icons/github-mark.png" icons/
 
 node - "$SRC" <<'NODE'
 const fs = require("fs");
