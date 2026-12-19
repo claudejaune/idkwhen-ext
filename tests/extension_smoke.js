@@ -6,7 +6,7 @@
 
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, existsSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { tmpdir, homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -26,8 +26,8 @@ if (!existsSync(`${EXT}/manifest.json`)) {
 const BROWSERS = [
   flag("--browser"),
   process.env.CHROME,
-  "/home/ginger/.cache/ms-playwright/chromium-1228/chrome-linux64/chrome",
-  "/home/ginger/.cache/ms-playwright/chromium-1200/chrome-linux64/chrome",
+  `${homedir()}/.cache/ms-playwright/chromium-1228/chrome-linux64/chrome`,
+  `${homedir()}/.cache/ms-playwright/chromium-1200/chrome-linux64/chrome`,
   "/usr/bin/google-chrome",
   "/usr/bin/chromium",
 ].filter(Boolean);

@@ -11,6 +11,7 @@ window.EW = window.EW || {};
   var P = Theme.P;
   var DEG = Math.PI / 180;
   var STORE_KEY = "idkwhen.zones.v1";
+  var HOME_KEY = "idkwhen.home.v1";
 
   // ---------------------------------------------------------------- helpers
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -95,10 +96,14 @@ window.EW = window.EW || {};
   };
   function loadZones() { try { return localStorage.getItem(STORE_KEY) || ""; } catch (e) { return ""; } }
   function saveZones() { try { localStorage.setItem(STORE_KEY, Model.serializeZones(state.zones)); } catch (e) { } }
+  function loadHome() { try { return localStorage.getItem(HOME_KEY) || ""; } catch (e) { return ""; } }
+  function saveHome(v) { try { if (v) localStorage.setItem(HOME_KEY, v); else localStorage.removeItem(HOME_KEY); } catch (e) { } }
 
   var state = {
     settings: LAW,                 // read-only feature flags (the law)
     offsetMode: "home",            // inline toggle: home-relative vs UTC
+    homeZone: null,                // the "here" city {label,id}; set after state
+    pickMode: "add",               // what the search commits: "add" | "home"
     zones: [],
     nowMs: Date.now(),
     scrubMinutes: 0, scrubHoldTimer: null, scrubbing: false,
@@ -120,15 +125,28 @@ window.EW = window.EW || {};
   };
 
   function effectiveMs() { return state.nowMs + state.scrubMinutes * 60000; }
-  function homeCityName() {
-    return state.localZone.split("/").pop().replace(/_/g, " ");
+  function systemCityName() { return state.localZone.split("/").pop().replace(/_/g, " "); }
+  function parseHome(s) {
+    if (!s) return null;
+    var i = s.indexOf("|");
+    if (i < 0) return { label: s.split("/").pop().replace(/_/g, " "), id: s };
+    return { label: s.slice(0, i), id: s.slice(i + 1) };
+  }
+  // The "here" city: defaults to the device zone, but can be any city you pick.
+  state.homeZone = parseHome(loadHome()) || { label: systemCityName(), id: state.localZone };
+  function homeCityName() { return state.homeZone.label; }
+  function homeOffset() { return zoneOffsetMinutes(state.homeZone.id, state.nowMs); }
+  function setHomeZone(id, label) {
+    state.homeZone = { label: label || id.split("/").pop().replace(/_/g, " "), id: id };
+    saveHome(state.homeZone.label + "|" + state.homeZone.id);
+    updateAll();
   }
   function focusIndex() { return Model.indexOfZoneKey(state.zones, state.focusKey); }
   function focusCoords() {
     var i = focusIndex();
     var z = i >= 0 ? state.zones[i] : null;
     var c = z ? Data.ZONE_COORDS[z.id] : null;
-    if (!c && state.focusKey === "") c = Data.ZONE_COORDS[state.localZone];
+    if (!c && state.focusKey === "") c = Data.ZONE_COORDS[state.homeZone.id];
     return c || null;
   }
 
@@ -143,7 +161,7 @@ window.EW = window.EW || {};
   }
   function computeRows() {
     var probe = buildProbe();
-    return Model.rows(state.zones, probe, effectiveMs(), state.localOffset, state.hour24);
+    return Model.rows(state.zones, probe, effectiveMs(), homeOffset(), state.hour24);
   }
   function rowSun(rowData) {
     if (!rowData.ready) return null;
@@ -162,25 +180,26 @@ window.EW = window.EW || {};
     var bar = el("div"); bar.id = "bar";
     bar.innerHTML =
       '<div class="bar-left"><span class="ws">◈ idkwhen</span></div>' +
-      '<div class="bar-right"><span class="bar-date"></span><span class="bar-clock"></span></div>';
+      '<div class="bar-right"><span class="bar-date"></span></div>';
 
     var panel = el("div"); panel.id = "panel";
     panel.innerHTML =
       '<div id="panelScroll">' +
         '<div id="hero">' +
-          '<div class="here"><div class="arc"></div></div>' +
+          '<div class="here"><div class="arc"></div>' +
+            '<button class="here-edit" title="Set your city">✎</button></div>' +
           '<div class="title"><span>World</span>' +
             '<span class="hero-globe" title="Globe mode (Space)"><canvas></canvas><span class="hero-cross">×</span></span>' +
             '<span>Clock</span></div>' +
           '<div class="overlap-line"></div>' +
         '</div>' +
-        '<div id="rows"></div>' +
-        '<div id="earthRow"></div>' +
         '<div id="adder">' +
-          '<button id="addBtn">+  Add a city</button>' +
           '<div id="searchWrap"><input id="searchInput" placeholder="Search cities…" autocomplete="off">' +
             '<div id="results"></div></div>' +
         '</div>' +
+        '<div id="rows"></div>' +
+        '<div id="earthRow"></div>' +
+        '<div id="addDock"><button id="addBtn">+  Add a city</button></div>' +
         '<div id="globeStage">' +
           '<div id="globeCanvasWrap"><canvas id="globeCanvas"></canvas></div>' +
           '<div id="globeFooter"></div>' +
@@ -194,12 +213,14 @@ window.EW = window.EW || {};
     document.body.appendChild(bar);
     document.body.appendChild(panel);
 
-    dom.barClock = $(".bar-clock", bar); dom.barDate = $(".bar-date", bar);
+    dom.barDate = $(".bar-date", bar);
     dom.panel = panel; dom.scroll = $("#panelScroll");
     dom.here = $("#hero .here .arc"); dom.overlap = $(".overlap-line");
+    dom.hereEdit = $(".here-edit");
     dom.heroGlobe = $(".hero-globe"); dom.heroCanvas = $("canvas", dom.heroGlobe); dom.heroCross = $(".hero-cross");
     dom.rows = $("#rows"); dom.earth = $("#earthRow");
     dom.addBtn = $("#addBtn"); dom.searchWrap = $("#searchWrap"); dom.searchInput = $("#searchInput"); dom.results = $("#results");
+    dom.adder = $("#adder"); dom.addDock = $("#addDock");
     dom.globeStage = $("#globeStage"); dom.globeCanvas = $("#globeCanvas"); dom.globeFooter = $("#globeFooter");
     dom.globeJump = $("#globeJump"); dom.globeJumpInput = $("#globeJumpInput"); dom.globeJumpResults = $("#globeJumpResults");
   }
@@ -207,7 +228,6 @@ window.EW = window.EW || {};
   // ------------------------------------------------------------- hero + bar
   function renderBar() {
     var here = Model.localParts(effectiveMs());
-    dom.barClock.textContent = Model.formatTime(here, state.hour24) + (state.hour24 ? "" : " " + Model.meridiem(here));
     dom.barDate.textContent = Model.formatDate(here);
   }
 
@@ -220,14 +240,14 @@ window.EW = window.EW || {};
   }
   function renderHero() {
     // The "It's … here in …" line, bent onto a shallow arc like the original.
-    var here = Model.localParts(effectiveMs());
+    var here = Model.zoneParts(effectiveMs(), homeOffset());
     var t = Model.formatTime(here, state.hour24) + (state.hour24 ? "" : " " + Model.meridiem(here));
     var runs = [{ text: "It's " + t + " here" }];
     var hc = homeCityName();
     if (hc) {
       runs.push({ text: " in " });
       var fi = focusIndex();
-      runs.push({ text: hc, color: state.settings.skyTint ? skyHexForZone(state.localZone) : "", underline: state.settings.skyTint && fi >= 0 });
+      runs.push({ text: hc, color: state.settings.skyTint ? skyHexForZone(state.homeZone.id) : "", underline: state.settings.skyTint && fi >= 0 });
     }
     var scrub = Model.formatScrubDelta(state.scrubMinutes);
     if (scrub) runs.push({ text: "  " + scrub, color: P.accent });
@@ -303,8 +323,8 @@ window.EW = window.EW || {};
     var runs = overlapRuns();
     if (Model.overlapMinutes(runs) === 0) return "no overlapping working hours";
     var parts = runs.map(function (r) {
-      return Model.formatMinuteOfDay(Model.localMinuteOfDay(r.start, state.localOffset), state.hour24) + " – " +
-             Model.formatMinuteOfDay(Model.localMinuteOfDay(r.end, state.localOffset), state.hour24);
+      return Model.formatMinuteOfDay(Model.localMinuteOfDay(r.start, homeOffset()), state.hour24) + " – " +
+             Model.formatMinuteOfDay(Model.localMinuteOfDay(r.end, homeOffset()), state.hour24);
     });
     return "everyone overlaps " + parts.join(", ");
   }
@@ -363,6 +383,10 @@ window.EW = window.EW || {};
 
     wireRowDrag(r);
     wireStripScrub(r);
+    // Shift-click the marker to name tonight's moon (never scrubs).
+    r._marker.addEventListener("pointerdown", function (e) {
+      if (e.shiftKey) { e.stopPropagation(); showChip(r, moonNameText()); }
+    });
     return r;
   }
 
@@ -462,6 +486,11 @@ window.EW = window.EW || {};
     r._chip.classList.add("show");
   }
 
+  function moonNameText() {
+    var n = Globe.moonPhaseName(state.moonPhase);
+    return n ? n : "Moon";
+  }
+
   function drawMarker(canvas, phase, litNow) {
     var ctx = fitCanvas(canvas, 10, 10);
     ctx.clearRect(0, 0, 10, 10);
@@ -555,7 +584,7 @@ window.EW = window.EW || {};
   // ------------------------------------------------------------- scrub strip
   function wireStripScrub(r) {
     r._strip.addEventListener("pointerdown", function (e) {
-      if (e.target.closest(".arrow")) return;
+      if (e.target.closest(".arrow") || e.shiftKey) return;
       var row = r._row; if (!row || !row.ready) return;
       var rect = r._strip.getBoundingClientRect();
       function frac(ev) { return clamp((ev.clientX - rect.left) / rect.width, 0, 1); }
@@ -580,13 +609,23 @@ window.EW = window.EW || {};
   function refreshZoneOptions() {
     state.zoneOptions = Model.zoneOptions(state.catalog.join("\n"), state.zones);
   }
-  function startAdding() {
-    state.adding = true; state.addQuery = ""; state.addIndex = 0;
+  function startAdding() { openSearch("add", "Search cities…"); }
+  function startPickHome() { openSearch("home", "Set your city…"); }
+  function openSearch(mode, placeholder) {
+    state.adding = true; state.pickMode = mode; state.addQuery = ""; state.addIndex = 0;
+    // Open the search next to its trigger: top for the pencil, bottom for Add.
+    if (mode === "add") dom.addDock.parentNode.insertBefore(dom.adder, dom.addDock);
+    else dom.rows.parentNode.insertBefore(dom.adder, dom.rows);
     dom.addBtn.style.display = "none"; dom.searchWrap.classList.add("open");
-    dom.searchInput.value = ""; refreshResults(); dom.searchInput.focus();
+    dom.searchInput.placeholder = placeholder;
+    dom.searchInput.value = ""; refreshResults();
+    if (dom.scroll) dom.scroll.scrollTop = (mode === "add") ? dom.scroll.scrollHeight : 0;
+    dom.searchInput.focus();
   }
   function stopAdding() {
-    state.adding = false; dom.addBtn.style.display = ""; dom.searchWrap.classList.remove("open");
+    state.adding = false; state.pickMode = "add";
+    dom.addBtn.style.display = ""; dom.searchWrap.classList.remove("open");
+    dom.searchInput.placeholder = "Search cities…";
   }
   function refreshResults() {
     state.addMatches = Model.searchZones(state.zoneOptions, state.addQuery, 6);
@@ -615,7 +654,11 @@ window.EW = window.EW || {};
     state.addIndex = ((state.addIndex + d) % n + n) % n; paintResults();
   }
   function commitSelected() { var m = state.addMatches[state.addIndex]; if (m) commitMatch(m.value, m.label); }
-  function commitMatch(id, label) { addCity(id, label); stopAdding(); }
+  function commitMatch(id, label) {
+    if (state.pickMode === "home") setHomeZone(id, label);
+    else addCity(id, label);
+    stopAdding();
+  }
   function addCity(id, label) {
     var next = Model.addZone(state.zones, id, label || "");
     if (next !== state.zones) { state.zones = next; persistZones(); refreshZoneOptions(); renderRows(); }
@@ -715,7 +758,7 @@ window.EW = window.EW || {};
       if (mp.visible) {
         var mr = Math.max(1.6, r * 0.16);
         ctx.beginPath(); ctx.arc(mp.x, mp.y, mr, 0, Math.PI * 2);
-        ctx.fillStyle = state.settings.skyTint && skyHexForZone(state.localZone) ? skyHexForZone(state.localZone) : P.accent;
+        ctx.fillStyle = state.settings.skyTint && skyHexForZone(state.homeZone.id) ? skyHexForZone(state.homeZone.id) : P.accent;
         ctx.fill(); ctx.lineWidth = Math.max(1, r * 0.05); ctx.strokeStyle = "rgba(0,0,0,0.5)"; ctx.stroke();
       }
     }
@@ -752,7 +795,11 @@ window.EW = window.EW || {};
     var dur = (on ? 800 : 500) * (slow ? 3 : 1);
     var easing = on ? "outQuart" : "inOutCubic";
     var from = state.zoom, to = on ? 1 : 0;
-    if (on) { dom.globeStage.classList.add("open"); sizeGlobe(); state.selectedKey = state.focusKey || ""; }
+    if (on) {
+      dom.globeStage.classList.add("open"); sizeGlobe();
+      // Focus the selected city, or fall back to "here".
+      state.selectedKey = state.focusKey ? state.focusKey.split("|").pop() : state.homeZone.id;
+    }
     if (state.zoomAnim) cancelAnimationFrame(state.zoomAnim);
     var t0 = performance.now();
     // Lock the card's height for the transition so the list falling away and the
@@ -885,7 +932,7 @@ window.EW = window.EW || {};
     var time = Model.formatTime(parts, state.hour24) + (state.hour24 ? "" : " " + Model.meridiem(parts));
     var sub = Globe.subsolarPoint(effectiveMs());
     var day = Globe.isDaylight(sel.lat, sel.lon, sub);
-    var offTxt = state.offsetMode === "utc" ? Model.utcOffsetLabel(off) : Model.relativeOffsetLabel(off, state.localOffset);
+    var offTxt = state.offsetMode === "utc" ? Model.utcOffsetLabel(off) : Model.relativeOffsetLabel(off, homeOffset());
     dom.globeFooter.innerHTML =
       '<div class="gf-city"><span class="dot" style="background:' + (day ? P.gold : Theme.mix(P.bgDark, P.fg, 0.3)) + '"></span>' +
       '<span>' + sel.name + '</span><span style="color:var(--fg-light);font-size:13px">' + time + '</span></div>' +
@@ -1029,13 +1076,11 @@ window.EW = window.EW || {};
       state.zones = Model.parseZones(stored);
       return;
     }
-    // First run: home plus four cities spread round the dial from it.
+    // First run: a fixed starter list, in this order.
     state.firstRun = true;
-    var home = { label: homeCityName(), id: state.localZone };
-    var offsets = {};
-    offsets[state.localZone] = state.localOffset;
-    Model.SEED_CANDIDATES.forEach(function (c) { offsets[c.id] = zoneOffsetMinutes(c.id, state.nowMs); });
-    state.zones = Model.seedZones(home, offsets, 4);
+    state.zones = Model.parseZones(
+      "Tokyo|Asia/Tokyo,Shanghai|Asia/Shanghai,Paris|Europe/Paris," +
+      "New York|America/New_York,San Francisco|America/Los_Angeles");
     if (!state.zones.length) state.zones = Model.parseZones(Model.DEFAULT_ZONES);
     persistZones();
   }
@@ -1053,6 +1098,7 @@ window.EW = window.EW || {};
     // The hero globe is the only way in/out of globe mode now.
     dom.heroGlobe.addEventListener("click", function (e) { setGlobeMode(!state.globeMode, e.shiftKey); });
     dom.addBtn.addEventListener("click", startAdding);
+    dom.hereEdit.addEventListener("click", function (e) { e.stopPropagation(); startPickHome(); });
     dom.searchInput.addEventListener("input", function () { state.addQuery = dom.searchInput.value; refreshResults(); });
     dom.globeJumpInput.addEventListener("input", function () { state.jumpQuery = dom.globeJumpInput.value; paintJumpResults(); });
     dom.scroll.addEventListener("wheel", function () { }, { passive: true });
