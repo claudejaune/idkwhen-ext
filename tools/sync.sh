@@ -23,6 +23,7 @@ fi
 cp "$SRC"/js/*.js js/
 cp "$SRC/styles.css" .
 cp "$SRC/LICENSE" LICENSE
+cp "$SRC/LICENSE-elsewhen" LICENSE-elsewhen
 
 node - "$SRC" <<'NODE'
 const fs = require("fs");
